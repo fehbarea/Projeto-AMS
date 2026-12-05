@@ -7,7 +7,7 @@ pydantic==2.13.4
 
 # Dados e análise
 numpy==2.5.2
-pandas==3.0.5
+pandas==3.0.6
 scipy==1.18.1
 pyarrow==25.0.1
 
@@ -38,3 +38,4 @@ ruff==0.16.4
 
 # Notebooks locais (quem preferir pode usar o Google Colab)
 jupyterlab==4.6.3
+psycopg[binary]
