@@ -39,3 +39,4 @@ ruff==0.16.4
 # Notebooks locais (quem preferir pode usar o Google Colab)
 jupyterlab==4.6.3
 psycopg[binary]
+boto3==1.36.6

@@ -1,0 +1,3 @@
+# A unica dependencia da Demonstracao 01: o cliente da norma S3.
+# Mesma versao fixada no projeto de referencia da disciplina.
+boto3==1.36.6

@@ -1,0 +1,90 @@
+# compose-com-objetos.yml — o arquivo do laboratório 02 COM o serviço de
+# objetos entrando (D4-E2 slide 26, item 1). É a solução do lab-02 com uma
+# seção a mais; tudo o que veio de lá está comentado como lá.
+#
+# Subida (NÃO precisa de .env nenhum — todas as variáveis têm padrão abaixo):
+#          docker compose -f compose-com-objetos.yml up -d objetos
+#
+#          `up -d objetos` sobe só o serviço de que a demonstração precisa.
+#          Um `up -d` sem nome sobe também o banco (a app fica no perfil
+#          `completo`, e só sobe se você pedir: `--profile completo`).
+
+name: demo01
+
+services:
+  banco:
+    image: pgvector/pgvector:0.8.6-pg16
+    environment:
+      # O `:-` é o valor padrão: sem .env, vale o que está depois dos dois
+      # pontos; com a variável definida no ambiente, ela vence. É assim que
+      # a demonstração sobe com zero configuração (D4-E2, slide 16).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-senha-de-demonstracao}
+      POSTGRES_DB: projeto
+    volumes:
+      - dados_demo01:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d projeto"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  objetos:
+    # O SERVIÇO NOVO deste arquivo (slide 26, item 1). Armazenamento
+    # compatível com S3 em container — a mesma norma que o serviço gerenciado
+    # fala, é isso que a Demonstração 01 prova.
+    #
+    # SOBRE O ENDEREÇO DA IMAGEM (medido em 28/10/2026, uma rota por vez):
+    #   `minio/minio` no Docker Hub ....... repositório inteiro responde 404
+    #   `quay.io/minio/minio` ............. 401 unauthorized, sem credencial
+    #   `ghcr.io/minio/minio` ............. denied
+    #   `dl.min.io` (binário) ............. 410 Gone
+    # Não existe mais rota anônima para a versão `RELEASE.*` que o curso
+    # usava. A imagem abaixo é o MESMO MinIO — mesmo servidor, mesmas quatro
+    # variáveis, mesmo console — publicada no Docker Hub pela Bitnami e
+    # fixada numa versão (o repositório `bitnamilegacy` está congelado, o que
+    # para uma aula é vantagem: não muda debaixo do pé).
+    #
+    # A aula que isto rende está no slide 16 e no documento "Manter o stack
+    # vivo": versão fixada não é preciosismo — é o que faz a demonstração de
+    # hoje ainda rodar no ano que vem. Quem fixou `RELEASE.2025-09-07` fez
+    # certo; o que faltava era medir a rota de descarga junto.
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r3
+    environment:
+      MINIO_ROOT_USER: ${OBJETOS_ACCESS_KEY:-demonstracao}
+      MINIO_ROOT_PASSWORD: ${OBJETOS_SECRET_KEY:-demonstracao-local}
+    volumes:
+      # Duas mudanças de forma, e a segunda vale aula:
+      #   1. nesta imagem os dados moram em /bitnami/minio/data (antes era
+      #      `server /dados`);
+      #   2. o volume tem NOME NOVO (`objetos_demo01`). O volume antigo foi
+      #      escrito pelo servidor rodando como root; esta imagem roda sem
+      #      privilégio (usuário 1001) e bate de frente com a permissão do
+      #      que já estava lá — `Permission denied` na subida. Trocar de
+      #      imagem é trocar de volume: é o slide 16 outra vez (o volume
+      #      sobrevive ao container, e sobrevive carregando quem o criou).
+      - objetos_demo01:/bitnami/minio/data
+    ports:
+      - "9000:9000"   # publicado porque o demonstrar.py roda DA MÁQUINA
+      - "9001:9001"   # o console no navegador: http://localhost:9001
+    restart: unless-stopped
+
+  app:
+    # No perfil `completo` de propósito: a app se constrói do projeto de
+    # referência, que não viaja neste pacote. A demonstração não precisa
+    # dela — e um serviço que falha na construção não pode derrubar a
+    # subida do serviço que a aula vai mostrar.
+    profiles: ["completo"]
+    build:
+      context: ../projeto-referencia
+    command: ["python", "-m", "oficina.demo_banco"]
+    environment:
+      BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD:-senha-de-demonstracao}@banco:5432/projeto
+    depends_on:
+      banco:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  dados_demo01:
+  objetos_demo01:

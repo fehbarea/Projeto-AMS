@@ -1,0 +1,15 @@
+﻿Verifica├º├úo do Laborat├│rio 03 ÔÇö o ├¡ndice do meu dom├¡nio
+--------------------------------------------------------------
+[1/5] extens├úo de vetoresÔÇª
+  Ô£à extens├úo vector ativa
+[2/5] tabela documentos com as colunas do slide 36ÔÇª
+  Ô£à id, caminho, trecho, criado_em, vetor
+[3/5] cinquenta documentos carregadosÔÇª
+  Ô£à 50 documentos
+[4/5] o ├¡ndice vetorial existe (e foi criado DEPOIS da carga)ÔÇª
+  Ô£à ├¡ndice hnsw com vector_cosine_ops
+[5/5] a busca: cinco linhas, dist├óncia crescente, filtro por dataÔÇª
+  Ô£à cinco linhas, dist├óncias 0.000ÔÇª0.400 crescentes (2.8 ms)
+  Ô£à filtro por data na mesma consulta: 5 linhas, todas de 2026 (8.9 ms)
+--------------------------------------------------------------
+Ô£à crit├®rio do slide 41 cumprido ÔÇö cole esta sa├¡da na entrega
