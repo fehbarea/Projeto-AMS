@@ -98,7 +98,7 @@ def carregar_demo():
 # TAREFA 1 — o intervalo da taxa da variante: UMA chamada ao kit do B01,
 # passando a semente fixa deste laboratório (slide 20, passo 5).
 def intervalo_da_variante(coluna):
-    intervalo(coluna, semente=SEMENTE, nivel=NIVEL)
+    return intervalo(coluna, semente=SEMENTE, nivel=NIVEL)
 
 
 # TAREFA 2 — a metade dos casos do passo 4: metade SISTEMÁTICA (as linhas
