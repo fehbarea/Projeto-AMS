@@ -34,13 +34,13 @@ services:
       retries: 5
     restart: unless-stopped
 
-  app:
+  api:
     # A sua imagem de ontem, construída a partir da raiz do projeto —
     # este arquivo mora em infra/, então o contexto é a pasta de cima.
     build:
       context: ..
     # A demonstração do enunciado, seção 0. Troque SEU_PACOTE pelo nome do seu.
-    command: ["python", "-m", "ams.demo_banco"]
+    command: ["python", "-m", "ams.api"]
     environment:
       # A linha que dá nome ao laboratório: `banco` é o NOME DO SERVIÇO, e é
       # por este nome — não por localhost, não por porta publicada — que a
