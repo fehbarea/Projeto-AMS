@@ -1,57 +1,61 @@
-# docker-compose.completo.yml — Laboratório 02 (D4-E2, slides 15 e 16).
+# docker-compose.completo.yml — banco, API e modelo local (D4-E3, laboratório 05).
 #
-# Dois serviços: o banco e a SUA imagem de ontem. As marcações ┌ PREENCHER ┐
-# dizem o que falta; nada mais muda. O arquivo do perfil leve, ao lado, traz a
-# versão dele para leitura — o que muda entre os perfis é uma linha do ambiente.
+# O modelo Ollama fica persistido no volume `dados_modelo`; baixe os pesos
+# separadamente com `docker compose ... exec modelo ollama pull qwen2.5:3b-instruct-q4_K_M`.
+# Suba, da raiz do projeto:
+#   docker compose -f infra/docker-compose.completo.yml --env-file infra/.env up --build -d
 #
-# Subida:  docker compose -f infra/docker-compose.completo.yml up --build -d
+# Mantenha o `name:` que você declarou no laboratório 02 — nome de projeto
+# deduzido da pasta é o acidente que faz um conjunto substituir o outro sem
+# ninguém perceber.
 
-# ┌ PREENCHER 1 ┐ O nome do projeto, declarado — sem isto o Compose deduz o
-# nome da pasta. O do arquivo do perfil leve precisa ser DIFERENTE deste
-# (o enunciado diz por que; você vai ver o sintoma em breve se não for):
-name: ams_banco_app
+name: lab04-meu-projeto      # use o MESMO nome que você deu no laboratório 02
 
 services:
   banco:
-    # A versão é FIXA, e não por acaso: `latest` muda embaixo de você. Esta é
-    # a versão que o pacote de abertura mandou baixar na véspera.
     image: pgvector/pgvector:0.8.6-pg16
-    ports: ["127.0.0.1:5433:5432"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: projeto
-    # ┌ PREENCHER 2 ┐ O volume nomeado, montado em /var/lib/postgresql/data —
-    # é ele que guarda o dado fora do ciclo de vida do container:
-    volumes: 
-      - dados_postgres:/var/lib/postgresql/data
-    # ┌ PREENCHER 3 ┐ A verificação de saúde: um comando que responde rápido
-    # (o banco tem um próprio, o pg_isready), com intervalo e número de
-    # tentativas:
+    volumes: [dados_banco:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d projeto"]
       interval: 5s
       timeout: 3s
+      retries: 12
+
+  modelo:
+    image: ollama/ollama:0.33.2
+    volumes:
+      - dados_modelo:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
       retries: 5
-    restart: unless-stopped
+      start_period: 10s
 
   api:
-    # A sua imagem de ontem, construída a partir da raiz do projeto —
-    # este arquivo mora em infra/, então o contexto é a pasta de cima.
     build:
       context: ..
-    # A demonstração do enunciado, seção 0. Troque SEU_PACOTE pelo nome do seu.
-    command: ["python", "-m", "ams.api"]
+      dockerfile: Dockerfile
     environment:
-      # A linha que dá nome ao laboratório: `banco` é o NOME DO SERVIÇO, e é
-      # por este nome — não por localhost, não por porta publicada — que a
-      # aplicação o alcança na rede interna do Compose.
+      # Use o DNS do serviço `banco`; localhost apontaria para este container.
       BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD}@banco:5432/projeto
+      MODELO_ORIGEM: local
+      MODELO_URL: http://modelo:11434/v1
+    ports:
+      - "8000:8000"
+
     depends_on:
+      # Aguarda o healthcheck do banco antes de iniciar a API.
       banco:
-        # ┌ PREENCHER 4 ┐ A condição que espera a SAÚDE do banco, e não apenas
-        # que o processo dele tenha começado:     
         condition: service_healthy
-    restart: "no"
+      modelo:
+        condition: service_healthy
 
 volumes:
-  dados_postgres:
+  dados_banco:
+  dados_modelo:

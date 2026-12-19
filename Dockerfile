@@ -11,8 +11,10 @@ WORKDIR /app
 
 COPY --from=construcao /instalado /usr/local
 COPY src ./src
-COPY scripts/verifica_stack.py ./scripts/verifica_stack.py
-
-ENV PYTHONPATH=/app/src
-
-CMD ["uvicorn", "ams.api:app", "--host", "0.0.0.0", "--port", "8000"]
+COPY api ./api
+COPY servidor.py .
+COPY scripts/ ./scripts/
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1
+EXPOSE 8000
+CMD ["python", "servidor.py"]
